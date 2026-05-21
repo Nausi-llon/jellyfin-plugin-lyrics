@@ -77,6 +77,13 @@
                                 Only change this if you run your own LRCLIB instance and want the plugin to query it instead.
                             </p>
                         </div>
+                        <div class="inputContainer">
+                            <label class="inputLabel inputLabelUnfocused" for="rateLimitDelayMs">Rate limit delay between requests (ms)</label>
+                            <input is="emby-input" type="number" id="rateLimitDelayMs" min="0" step="1" placeholder="200" />
+                            <p style="margin: 0.4em 0 0 0; font-size: 0.95em; opacity: 0.8;">
+                                Minimum delay in milliseconds between consecutive LRCLIB requests. Set to 0 to disable rate limiting (useful for self-hosted instances). Default: 200.
+                            </p>
+                        </div>
                         <br />
                         <div>
                             <button is="emby-button" type="submit" data-theme="b" class="raised button-submit block">
@@ -118,6 +125,9 @@
                         : [1, 3, 7, 30];
                     document.querySelector('#backoffScheduleDays').value = backoffDays.join(',');
 
+                    var rateLimitDelay = parseInt(config.RateLimitDelayMs, 10);
+                    document.querySelector('#rateLimitDelayMs').value = Number.isFinite(rateLimitDelay) && rateLimitDelay >= 0 ? rateLimitDelay : 200;
+
                     LyricsPluginConfiguration.toggleStrictSearchVisibility();
                     LyricsPluginConfiguration.toggleBackoffVisibility();
                     LyricsPluginConfiguration.toggleRunCapVisibility();
@@ -152,6 +162,9 @@
                         .map(function (part) { return parseInt(part.trim(), 10); })
                         .filter(function (value) { return Number.isFinite(value) && value > 0; });
                     config.BackoffScheduleDays = parsedBackoffDays.length > 0 ? parsedBackoffDays : [1, 3, 7, 30];
+
+                    var rateLimitDelayValue = parseInt(document.querySelector('#rateLimitDelayMs').value || '200', 10);
+                    config.RateLimitDelayMs = Number.isFinite(rateLimitDelayValue) && rateLimitDelayValue >= 0 ? rateLimitDelayValue : 200;
 
                     ApiClient.updatePluginConfiguration(LyricsPluginConfiguration.uniquePluginId, config).then(function (result) {
                         Dashboard.processPluginConfigurationUpdateResult(result);
