@@ -9,15 +9,17 @@ using Microsoft.Extensions.Logging;
 namespace Jellyfin.Plugin.Lyrics;
 
 /// <summary>
-/// Process-wide rate-limit gate for lrclib.net requests. Enforces a minimum 200 ms gap between
-/// outbound calls and honors <see cref="HttpStatusCode.TooManyRequests"/> together with the
-/// Retry-After header so a transient spike doesn't get logged as a generic per-track error.
+/// Process-wide rate-limit gate for lrclib.net requests. Enforces a configurable minimum gap
+/// (default 200 ms) between outbound calls and honors <see cref="HttpStatusCode.TooManyRequests"/>
+/// together with the Retry-After header so a transient spike doesn't get logged as a generic
+/// per-track error. The delay can be adjusted or disabled (set to 0) via plugin configuration.
 /// </summary>
 internal static class LrclibRateLimiter
 {
     private const int Max429Retries = 1;
 
-    private static readonly TimeSpan MinimumGap = TimeSpan.FromMilliseconds(200);
+    private const int DefaultMinimumGapMs = 200;
+
     private static readonly TimeSpan MaxRetryAfter = TimeSpan.FromMinutes(10);
     private static readonly TimeSpan FallbackRetryAfter = TimeSpan.FromSeconds(5);
 
@@ -30,6 +32,15 @@ internal static class LrclibRateLimiter
         new("(+https://github.com/Felitendo/jellyfin-plugin-lyrics)");
 
     private static DateTime _earliestNextRequestUtc = DateTime.MinValue;
+
+    private static TimeSpan MinimumGap
+    {
+        get
+        {
+            var configured = LyricsPlugin.Instance?.Configuration.RateLimitDelayMs ?? DefaultMinimumGapMs;
+            return TimeSpan.FromMilliseconds(configured >= 0 ? configured : DefaultMinimumGapMs);
+        }
+    }
 
     /// <summary>
     /// Sends a request to lrclib.net, waiting if necessary to respect the inter-request gap and
